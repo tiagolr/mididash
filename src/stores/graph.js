@@ -14,6 +14,7 @@ export default defineStore('graph', {
     nodes: [], // nodes are backend devices with extra properties for the frontend
     edges: [], // same thing for edges are connectors with extra properties
     selected: '',
+    selectedEdge: '', // id of the selected connection, removed with Delete
     dragdropDevice: null, // FIX used to pass data from sidebar via drag and drop as events data is not working
   }),
   getters: {
@@ -28,6 +29,12 @@ export default defineStore('graph', {
 
     select (id) {
       this.selected = id
+      this.selectedEdge = ''
+    },
+
+    selectEdge (id) {
+      this.selectedEdge = id
+      this.selected = ''
     },
 
     getNode (id) {
@@ -127,6 +134,12 @@ export default defineStore('graph', {
     },
 
     async removeSelected() {
+      if (this.selectedEdge) {
+        const edge = this.edges.find(e => e.id === this.selectedEdge)
+        this.selectedEdge = ''
+        if (edge) await this.disconnect(edge)
+        return
+      }
       if (this.selected) {
         this.removeDevice(this.selected)
         this.selected = ''
