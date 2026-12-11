@@ -15,6 +15,8 @@ export default defineStore('graph', {
     edges: [], // same thing for edges are connectors with extra properties
     selected: '',
     selectedEdge: '', // id of the selected connection, removed with Delete
+    clipboard: null, // copy of a node for paste (Ctrl+C / Ctrl+V / Ctrl+D)
+    pasteCount: 0, // offsets repeated pastes so copies do not stack
     dragdropDevice: null, // FIX used to pass data from sidebar via drag and drop as events data is not working
   }),
   getters: {
@@ -144,6 +146,59 @@ export default defineStore('graph', {
         this.removeDevice(this.selected)
         this.selected = ''
       }
+    },
+
+    /**
+     * Copies the selected node (not inputs or outputs, which belong to a MIDI port)
+     */
+    copySelected() {
+      const node = this.getNode(this.selected)
+      if (!node || ['input', 'output'].includes(node.class)) return false
+      this.clipboard = JSON.parse(JSON.stringify(node))
+      this.pasteCount = 0
+      return true
+    },
+
+    /**
+     * Creates a new node from the clipboard with the same settings, name and port visibility.
+     * Connections are not copied.
+     */
+    async paste() {
+      const clip = this.clipboard
+      if (!clip) return
+      this.pasteCount++
+      const offset = 30 * this.pasteCount
+      const opts = { class: clip.class }
+      if (clip.class === 'script') {
+        Object.assign(opts, { outPorts: clip.outPorts.map(p => p.id), name: clip.name, script: clip.script })
+      }
+      if (clip.class === 'note') {
+        opts.note = clip.note
+      }
+      const device = await this.createDeviceAt(clip.x + offset, clip.y + offset, false, opts)
+      if (!device) return
+      const id = device.id
+      try {
+        if (clip.class === 'map' && clip.rule) await this.setDeviceData(id, 'rule', clip.rule)
+        if (clip.class === 'delay' && clip.delay !== undefined) await this.setDeviceData(id, 'delay', clip.delay)
+      } catch (err) {
+        return // setDeviceData already reported the error
+      }
+      const node = this.getNode(id)
+      if (!node) return
+      if (clip.trigger) node.trigger = JSON.parse(JSON.stringify(clip.trigger))
+      if (clip.minimized !== undefined) node.minimized = clip.minimized
+      // same port names and hidden ports (e.g. a split showing only its CC port)
+      if (Array.isArray(clip.outPorts) && clip.outPorts.length === node.outPorts.length) {
+        node.outPorts = clip.outPorts.map(p => ({ ...p }))
+      }
+      node.name = clip.name
+      this.select(id)
+      this.fitNode(id)
+    },
+
+    async duplicateSelected() {
+      if (this.copySelected()) await this.paste()
     },
 
     setDeviceName(id, name) {
