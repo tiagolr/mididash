@@ -107,6 +107,13 @@ export default {
           this.$store.app.newDevicesProject()
         } else if (key === 'Q' && evt.ctrlKey) {
           this.$store.app.forceQuit()
+        } else if (key === 'C' && evt.ctrlKey && !evt.shiftKey) {
+          this.$store.graph.copySelected()
+        } else if (key === 'V' && evt.ctrlKey && !evt.shiftKey) {
+          this.$store.graph.paste()
+        } else if (key === 'D' && evt.ctrlKey && !evt.shiftKey) {
+          evt.preventDefault()
+          this.$store.graph.duplicateSelected()
         } else if (key === 'O' && evt.ctrlKey) {
           this.$store.app.openFile()
         } else if (key === 'S' && evt.ctrlKey && evt.shiftKey) {
