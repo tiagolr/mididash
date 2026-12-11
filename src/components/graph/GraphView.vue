@@ -248,6 +248,15 @@ export default {
       }
     },
 
+    onClickEdge (edge) {
+      this.$store.graph.selectEdge(edge.id)
+    },
+
+    async onDblclickEdge (edge) {
+      this.$store.graph.selectEdge('')
+      await this.$store.graph.disconnect(edge)
+    },
+
     onClickGraph() {
       if (!this.ignoreClicks) {
         this.$store.graph.select('') // deselect
@@ -345,7 +354,18 @@ export default {
           ref="edge"
           :data="edge"
           :nodes="nodes"
+          :class="{ selected: $store.graph.selectedEdge === edge.id }"
           :style="disconnectedEdges.includes(edge) && 'opacity: 0.4'"
+        ></edge>
+        <!-- wide transparent copies of each edge that catch clicks -->
+        <edge
+          v-for="edge in edges" :key="'hit-' + edge.id"
+          class="edge-hit"
+          :data="edge"
+          :nodes="nodes"
+          @mousedown.stop
+          @click.stop="onClickEdge(edge)"
+          @dblclick.stop="onDblclickEdge(edge)"
         ></edge>
       </template>
       <template #nodes>
@@ -509,6 +529,16 @@ export default {
   stroke-width: 3px;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+.graph .edge.selected {
+  stroke: var(--edge-active-color);
+  stroke-width: 5px;
+}
+.graph .edge.edge-hit {
+  pointer-events: stroke;
+  stroke: transparent;
+  stroke-width: 14px;
+  cursor: pointer;
 }
 .graph .edge.active {
   animation: edge-flash 0.1s infinite ease-in;
