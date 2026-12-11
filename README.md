@@ -1,7 +1,7 @@
 <h1 align="center">
   <img src="src-tauri/icons/logo.svg" width="128" style="padding: 5px; background: #363636; border-radius: 8px" />
   <br>
-  Mididash
+  Mididash 
   <br>
 </h1>
 <div align="center">
